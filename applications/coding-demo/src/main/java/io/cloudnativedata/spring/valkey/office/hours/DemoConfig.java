@@ -24,6 +24,7 @@ import org.springframework.data.redis.stream.Subscription;
 import org.springframework.util.Assert;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 
 @Configuration
@@ -40,9 +41,9 @@ public class DemoConfig {
     {
         return message -> {
 
-            log.info("MessageId: " + message.getId());
-            log.info("Stream: " + message.getStream());
-            log.info("Body: " + message.getValue());
+            log.info("Received MessageId: {}, Stream: {}, Body: {}", message.getId(),
+                    message.getStream(),
+                    message.getValue());
         };
     }
 
@@ -74,7 +75,7 @@ public class DemoConfig {
             log.info("Waiting before publishing");
             Thread.sleep(5000);
 
-            var record = StreamRecords.string(Map.of("hello","world"))
+            var record = StreamRecords.string(Map.of("hello","world "+ Instant.now()))
                     .withStreamKey(streamName);
 
             template.opsForStream().add(record);
