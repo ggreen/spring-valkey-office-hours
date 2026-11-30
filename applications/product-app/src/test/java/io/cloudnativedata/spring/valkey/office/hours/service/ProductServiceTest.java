@@ -1,6 +1,7 @@
 package io.cloudnativedata.spring.valkey.office.hours.service;
 
 import io.cloudnativedata.spring.valkey.office.hours.domains.Product;
+import io.cloudnativedata.spring.valkey.office.hours.events.PriceChangePublisher;
 import io.cloudnativedata.spring.valkey.office.hours.repository.ProductionJpaRepository;
 import io.cloudnativedata.spring.valkey.office.hours.repository.entity.ProductEntity;
 import nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator;
@@ -28,7 +29,7 @@ class ProductServiceTest {
     private ProductionJpaRepository repository;
 
     @Mock
-    private ProductEvents events;
+    private PriceChangePublisher events;
 
     @InjectMocks
     private ProductService subject;

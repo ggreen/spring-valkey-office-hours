@@ -1,6 +1,7 @@
 package io.cloudnativedata.spring.valkey.office.hours.service;
 
 import io.cloudnativedata.spring.valkey.office.hours.domains.Product;
+import io.cloudnativedata.spring.valkey.office.hours.events.PriceChangePublisher;
 import io.cloudnativedata.spring.valkey.office.hours.repository.ProductionJpaRepository;
 import io.cloudnativedata.spring.valkey.office.hours.repository.entity.ProductEntity;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +20,7 @@ import java.util.NoSuchElementException;
 public class ProductService {
 
     private final ProductionJpaRepository repository;
-    private final ProductEvents events;
+    private final PriceChangePublisher priceChangePublisher;
 
 
     @Cacheable(cacheNames = "products", key = "#id")
@@ -37,7 +38,7 @@ public class ProductService {
         var produceWitNewPrice = current.withPrice(newPrice);
         saveProduct(produceWitNewPrice);
 
-        events.publishPriceChange(current, produceWitNewPrice);
+        priceChangePublisher.publishPriceChange(current, produceWitNewPrice);
         return produceWitNewPrice;
     }
 

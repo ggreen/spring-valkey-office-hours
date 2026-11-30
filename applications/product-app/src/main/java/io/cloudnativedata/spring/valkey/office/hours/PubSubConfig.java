@@ -1,6 +1,6 @@
 package io.cloudnativedata.spring.valkey.office.hours;
 
-import io.cloudnativedata.spring.valkey.office.hours.service.ProductEvents;
+import io.cloudnativedata.spring.valkey.office.hours.events.PriceChangePublisher;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,7 +15,7 @@ public class PubSubConfig {
 
     @Bean
     public ChannelTopic topic() {
-        return new ChannelTopic(ProductEvents.CHANNEL);
+        return new ChannelTopic(PriceChangePublisher.CHANNEL);
     }
 
     @Bean

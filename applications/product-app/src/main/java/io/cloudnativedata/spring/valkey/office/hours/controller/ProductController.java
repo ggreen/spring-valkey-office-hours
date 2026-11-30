@@ -1,6 +1,5 @@
 package io.cloudnativedata.spring.valkey.office.hours.controller;
 
-import io.cloudnativedata.spring.valkey.office.hours.service.ProductEvents;
 import io.cloudnativedata.spring.valkey.office.hours.domains.Product;
 import io.cloudnativedata.spring.valkey.office.hours.domains.ProductViews;
 import io.cloudnativedata.spring.valkey.office.hours.service.ProductService;
@@ -17,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 @RestController
 @RequestMapping("/api")
