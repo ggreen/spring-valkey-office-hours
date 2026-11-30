@@ -4,6 +4,8 @@ import io.cloudnativedata.spring.valkey.office.hours.service.ProductEvents;
 import io.cloudnativedata.spring.valkey.office.hours.domains.Product;
 import io.cloudnativedata.spring.valkey.office.hours.domains.ProductViews;
 import io.cloudnativedata.spring.valkey.office.hours.service.ProductService;
+import lombok.RequiredArgsConstructor;
+import nyla.solutions.core.patterns.integration.Subscriber;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,22 +17,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 @RestController
 @RequestMapping("/api")
+@RequiredArgsConstructor
 public class ProductController {
 
     private static final String VIEWS = "catalog:views";
 
     private final ProductService service;
-    private final ProductEvents events;
     private final StringRedisTemplate redis;
+    private final Subscriber<SseEmitter>  subscriber;
 
-    public ProductController(ProductService service, ProductEvents events, StringRedisTemplate redis) {
-        this.service = service;
-        this.events = events;
-        this.redis = redis;
-    }
 
     @GetMapping("/products/{id}")
     public ResponseEntity<Product> getProduct(@PathVariable String id) {
@@ -69,7 +68,11 @@ public class ProductController {
 
     @GetMapping(path = "/events", produces = "text/event-stream")
     public SseEmitter events() {
-        return events.subscribe();
+
+        SseEmitter emitter = new SseEmitter(0L);
+        subscriber.accept(emitter);
+
+        return emitter;
     }
 
     @ExceptionHandler(NoSuchElementException.class)
