@@ -1,6 +1,7 @@
 package io.cloudnativedata.spring.valkey.office.hours.controller;
 
 import io.cloudnativedata.spring.valkey.office.hours.domains.Product;
+import io.cloudnativedata.spring.valkey.office.hours.properties.ValkeyCacheProperties;
 import io.cloudnativedata.spring.valkey.office.hours.service.ProductService;
 import nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator;
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
 
+import java.time.Duration;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -32,6 +36,8 @@ class ProductControllerTest {
     private final Product product = JavaBeanGeneratorCreator.of(Product.class).create();
     @Mock
     private ZSetOperations<String, String> opsForZSet;
+    @Mock
+    private ValkeyCacheProperties cacheProperties;
 
     @Test
     void saveProduct() {
@@ -52,4 +58,14 @@ class ProductControllerTest {
     }
 
 
+    @Test
+    void getTtlValue() {
+
+        var expected = Duration.ofHours(1);
+        when(this.cacheProperties.entryTtl()).thenReturn(expected);
+
+        var actual = subject.getTtlDurationSeconds();
+        assertThat(actual).isEqualTo(expected.toSeconds());
+
+    }
 }

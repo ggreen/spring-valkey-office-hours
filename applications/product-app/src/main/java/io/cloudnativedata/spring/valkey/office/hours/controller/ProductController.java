@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -102,4 +103,9 @@ public class ProductController {
         stringTemplate.opsForZSet().getOperations().delete(VIEWS);
     }
 
+
+    @GetMapping("ttl")
+    public long getTtlDurationSeconds() {
+        return this.cacheProperties.entryTtl().toSeconds();
+    }
 }
