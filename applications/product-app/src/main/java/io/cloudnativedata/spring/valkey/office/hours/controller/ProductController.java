@@ -4,6 +4,7 @@ import io.cloudnativedata.spring.valkey.office.hours.domains.Product;
 import io.cloudnativedata.spring.valkey.office.hours.domains.ProductViews;
 import io.cloudnativedata.spring.valkey.office.hours.service.ProductService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import nyla.solutions.core.patterns.integration.Subscriber;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 
+@Slf4j
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
@@ -25,7 +27,7 @@ public class ProductController {
     private static final String VIEWS = "catalog:views";
 
     private final ProductService service;
-    private final StringRedisTemplate redis;
+    private final StringRedisTemplate stringTemplate;
     private final Subscriber<SseEmitter>  subscriber;
 
 
@@ -36,7 +38,7 @@ public class ProductController {
         long end = System.nanoTime();
 
         // Valkey sorted set as a real-time "most viewed" leaderboard
-        redis.opsForZSet().incrementScore(VIEWS, id, 1);
+        stringTemplate.opsForZSet().incrementScore(VIEWS, id, 1);
 
         return ResponseEntity.ok()
                 .header("X-Elapsed-Ms", "%.2f".formatted((end - start) / 1_000_000.0))
@@ -48,12 +50,15 @@ public class ProductController {
         return service.updatePrice(id, price);
     }
 
+
+
+
     @GetMapping("/popular")
     public List<ProductViews> popular(@RequestParam(defaultValue = "5") int limit) {
 
         //retrieves the top (ex: top 5) members of a Redis Sorted Set (ZSET)
         // ordered by highest score first, including each member's score.
-        var top = redis.opsForZSet().reverseRangeWithScores(VIEWS, 0, limit - 1);
+        var top = stringTemplate.opsForZSet().reverseRangeWithScores(VIEWS, 0, limit - 1);
         if (top == null)
             return List.of();
 
@@ -84,5 +89,13 @@ public class ProductController {
 
         this.service.saveProduct(product);
 
+    }
+
+    @DeleteMapping("/products")
+    public void deleteAll() {
+        log.info("Deleting all products");
+        this.service.deleteAllProducts();
+
+        stringTemplate.opsForZSet().getOperations().delete(VIEWS);
     }
 }

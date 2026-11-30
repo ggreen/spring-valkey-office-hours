@@ -90,4 +90,11 @@ class ProductServiceTest {
         verify(repository).save(any(ProductEntity.class));
     }
 
+    @Test
+    void deleteAllProducts() {
+
+        subject.deleteAllProducts();
+
+        verify(repository).deleteAll();
+    }
 }

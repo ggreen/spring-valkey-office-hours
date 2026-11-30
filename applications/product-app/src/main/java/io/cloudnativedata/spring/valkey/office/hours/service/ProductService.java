@@ -6,8 +6,10 @@ import io.cloudnativedata.spring.valkey.office.hours.repository.ProductionJpaRep
 import io.cloudnativedata.spring.valkey.office.hours.repository.entity.ProductEntity;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -46,5 +48,13 @@ public class ProductService {
         repository.save(ProductEntity.builder()
                 .product(product)
                 .productId(product.getId()).build());
+    }
+
+    @Caching(evict = {
+            @CacheEvict(value = "products", allEntries = true),
+            @CacheEvict(value = "categories", allEntries = true)
+    })
+    public void deleteAllProducts() {
+        repository.deleteAll();
     }
 }

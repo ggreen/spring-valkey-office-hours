@@ -8,20 +8,30 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ZSetOperations;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ProductControllerTest {
 
-    @InjectMocks
-    private ProductController subject;
 
     @Mock
     private ProductService service;
 
+    @Mock
+    private StringRedisTemplate redis;
+
+
+    @InjectMocks
+    private ProductController subject;
+
     private final Product product = JavaBeanGeneratorCreator.of(Product.class).create();
+    @Mock
+    private ZSetOperations<String, String> opsForZSet;
 
     @Test
     void saveProduct() {
@@ -29,5 +39,15 @@ class ProductControllerTest {
         subject.saveProduct(product);
 
         verify(service).saveProduct(any());
+    }
+
+    @Test
+    void delete() {
+
+        when(redis.opsForZSet()).thenReturn(opsForZSet);
+        when(opsForZSet.getOperations()).thenReturn(redis);
+        subject.deleteAll();
+
+        verify(service).deleteAllProducts();
     }
 }

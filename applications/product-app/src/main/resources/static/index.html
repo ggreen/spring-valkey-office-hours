@@ -125,7 +125,7 @@
             </div>
         </form>
 
-        <!-- Storefront Action Buttons: Watch Live Prices + Add Product + Cart -->
+        <!-- Storefront Action Buttons: Watch Live Prices + Add Product + Delete All + Cart -->
         <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <!-- Watch Live Product Price Updates Toggle Button (GET /api/events SSE) -->
             <button
@@ -147,6 +147,19 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4" />
                 </svg>
                 <span class="hidden lg:inline">New Product</span>
+            </button>
+
+            <!-- Delete All Products Button (DELETE /api/products) -->
+            <button
+                    id="deleteAllProductsBtn"
+                    type="button"
+                    title="Delete all products via DELETE /api/products"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-rose-200 hover:border-rose-500 bg-rose-50/70 hover:bg-rose-600 text-rose-700 hover:text-white text-xs sm:text-sm font-semibold transition"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span class="hidden lg:inline">Delete All</span>
             </button>
 
             <button
@@ -331,12 +344,13 @@
             <span class="text-white font-semibold">SpringStore</span>
             <span>· Spring Web + Valkey/Redis REST Storefront</span>
         </div>
-        <div class="flex items-center gap-4 font-mono text-[11px]">
+        <div class="flex items-center gap-4 font-mono text-[11px] flex-wrap justify-center">
             <span>GET /products/{id}</span>
             <span>PUT /products/{id}/price</span>
             <span>GET /popular</span>
             <span>GET /events</span>
             <span>POST /products/product</span>
+            <span>DELETE /products</span>
         </div>
     </div>
 </footer>
@@ -584,6 +598,7 @@
             mobileLookupForm: document.getElementById('mobileLookupForm'),
             mobileLookupInput: document.getElementById('mobileLookupInput'),
             heroTest404Btn: document.getElementById('heroTest404Btn'),
+            deleteAllProductsBtn: document.getElementById('deleteAllProductsBtn'),
 
             // Watch Live Prices Button & Ticker
             watchLivePricesBtn: document.getElementById('watchLivePricesBtn'),
@@ -743,7 +758,7 @@
         }
 
         // =========================================================================
-        // 4. API CALLS (GET /products/{id}, GET /popular, PUT /price, POST)
+        // 4. API CALLS (GET /products/{id}, GET /popular, PUT /price, POST, DELETE)
         // =========================================================================
         async function inspectProduct(id, openModal = true) {
             const cleanId = (id || '').trim();
@@ -783,6 +798,44 @@
                 } else {
                     showToast('Lookup Failed', err.message || 'Could not retrieve product.', 'error');
                 }
+            }
+        }
+
+        async function handleDeleteAllProducts() {
+            const deleteUrl = `${getBaseUrl()}/products`;
+            if (!confirm(`Delete ALL products and clear catalog data via:\nDELETE ${deleteUrl}?`)) {
+                return;
+            }
+
+            try {
+                const res = await fetch(deleteUrl, {
+                    method: 'DELETE',
+                    headers: {
+                        'accept': '*/*'
+                    }
+                });
+
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+
+                // Clear local storefront state
+                state.products.clear();
+                state.views.clear();
+                state.cart.clear();
+                state.recentlyUpdatedIds.clear();
+                state.activeCategory = 'All';
+                closeProductModal();
+
+                // Reset Hero Spotlight
+                dom.heroElapsedValue.textContent = '--';
+                dom.heroSpotlightBody.innerHTML = `<p class="text-xs text-slate-500">All catalog data deleted. Publish or inspect a product to populate live telemetry.</p>`;
+
+                renderCart();
+                await loadTrendingAndCatalog();
+                showToast('All Data Deleted', `DELETE ${deleteUrl} completed successfully.`, 'success');
+            } catch (err) {
+                showToast('Delete All Failed', err.message || `Could not delete data at ${deleteUrl}`, 'error');
             }
         }
 
@@ -1360,6 +1413,7 @@
 
         dom.watchLivePricesBtn.addEventListener('click', toggleWatchLivePrices);
         dom.tickerToggleWatchBtn.addEventListener('click', toggleWatchLivePrices);
+        dom.deleteAllProductsBtn.addEventListener('click', handleDeleteAllProducts);
 
         dom.navLookupForm.addEventListener('submit', (e) => {
             e.preventDefault();
