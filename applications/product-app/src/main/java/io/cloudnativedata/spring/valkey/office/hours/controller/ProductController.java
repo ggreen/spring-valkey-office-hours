@@ -2,6 +2,7 @@ package io.cloudnativedata.spring.valkey.office.hours.controller;
 
 import io.cloudnativedata.spring.valkey.office.hours.domains.Product;
 import io.cloudnativedata.spring.valkey.office.hours.domains.ProductViews;
+import io.cloudnativedata.spring.valkey.office.hours.properties.ValkeyCacheProperties;
 import io.cloudnativedata.spring.valkey.office.hours.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,7 @@ public class ProductController {
     private final ProductService service;
     private final StringRedisTemplate stringTemplate;
     private final Subscriber<SseEmitter>  subscriber;
+    private final ValkeyCacheProperties cacheProperties;
 
 
     @GetMapping("/products/{id}")
@@ -49,6 +51,7 @@ public class ProductController {
     public Product updatePrice(@PathVariable String id, @RequestParam BigDecimal price) {
         return service.updatePrice(id, price);
     }
+
 
 
 
@@ -98,4 +101,5 @@ public class ProductController {
 
         stringTemplate.opsForZSet().getOperations().delete(VIEWS);
     }
+
 }

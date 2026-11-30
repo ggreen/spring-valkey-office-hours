@@ -44,6 +44,8 @@ public class ProductService {
         return produceWitNewPrice;
     }
 
+
+    @CacheEvict(value = "products", key = "#product.id")
     public void saveProduct(Product product) {
         repository.save(ProductEntity.builder()
                 .product(product)
@@ -55,6 +57,8 @@ public class ProductService {
             @CacheEvict(value = "categories", allEntries = true)
     })
     public void deleteAllProducts() {
+        log.warn("Deleting all products from database and products from cache");
+
         repository.deleteAll();
     }
 }

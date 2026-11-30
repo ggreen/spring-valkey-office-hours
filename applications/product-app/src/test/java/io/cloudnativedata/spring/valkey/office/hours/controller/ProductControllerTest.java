@@ -50,4 +50,6 @@ class ProductControllerTest {
 
         verify(service).deleteAllProducts();
     }
+
+
 }
