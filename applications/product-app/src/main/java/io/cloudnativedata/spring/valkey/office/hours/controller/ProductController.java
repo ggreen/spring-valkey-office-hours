@@ -64,12 +64,7 @@ public class ProductController {
                 .product(service.findProductById(t.getValue()))
                 .views(Objects.requireNonNull(t.getScore()).longValue())
                 .build()).toList();
-        /*
-        return top.stream().map(t -> Map.<String, Object>of(
-                "product", service.findProductById(t.getValue()),
-                        "views", t.getScore().longValue()))
-                .toList();
-                */
+
     }
 
     @GetMapping(path = "/events", produces = "text/event-stream")

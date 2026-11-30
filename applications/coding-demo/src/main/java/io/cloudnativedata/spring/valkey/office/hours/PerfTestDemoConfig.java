@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Bean;
 import org.springframework.util.Assert;
 
 //@Configuration
@@ -20,7 +21,7 @@ public class PerfTestDemoConfig {
 
 
 
-//    @Bean
+    @Bean
     ApplicationRunner oracleComparisonThroughput(ProductionJpaRepository postgresRepository,
                                                  ProductKeyValueRepository valkeyRepository) {
         return args -> {
@@ -64,7 +65,7 @@ public class PerfTestDemoConfig {
         };
     }
 
-//    @Bean
+    @Bean
     ApplicationRunner reads(ProductKeyValueRepository valkeyRepository,ProductionJpaRepository oracleRepository){
         return args -> {
 
