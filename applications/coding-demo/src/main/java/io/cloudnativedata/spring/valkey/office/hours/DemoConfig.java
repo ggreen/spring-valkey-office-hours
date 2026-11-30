@@ -8,26 +8,9 @@ import lombok.extern.slf4j.Slf4j;
 import nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.connection.stream.MapRecord;
-import org.springframework.data.redis.connection.stream.StreamOffset;
-import org.springframework.data.redis.connection.stream.StreamRecords;
-import org.springframework.data.redis.connection.stream.StringRecord;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.serializer.RedisSerializer;
-import org.springframework.data.redis.stream.StreamListener;
-import org.springframework.data.redis.stream.StreamMessageListenerContainer;
-import org.springframework.data.redis.stream.Subscription;
 import org.springframework.util.Assert;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Map;
-
-@Configuration
+//@Configuration
 @Slf4j
 public class DemoConfig {
 
@@ -35,55 +18,6 @@ public class DemoConfig {
     private int productCount;
     private final String streamName = "products";
 
-
-    @Bean
-    StreamListener<String, MapRecord<String, String, String>> streamListener()
-    {
-        return message -> {
-
-            log.info("Received MessageId: {}, Stream: {}, Body: {}", message.getId(),
-                    message.getStream(),
-                    message.getValue());
-        };
-    }
-
-    @Bean
-    StreamMessageListenerContainer<String, MapRecord<String, String, String>> streamContainer(
-            StreamListener<String, MapRecord<String, String, String>> streamListener,
-            RedisConnectionFactory connectionFactory,
-            RedisSerializer<String> serializer) {
-
-        var containerOptions = StreamMessageListenerContainer.StreamMessageListenerContainerOptions
-                .builder()
-                .pollTimeout(Duration.ofMillis(100))
-                .serializer(serializer)
-                .errorHandler(t -> log.error("Stream error", t))
-                .build();
-
-        var container = StreamMessageListenerContainer.create(connectionFactory, containerOptions);
-        container.receive(StreamOffset.fromStart(streamName), streamListener);
-
-        return container; // Spring's SmartLifecycle will call container.start() automatically
-    }
-
-
-    @Bean
-    ApplicationRunner applicationRunner(StringRedisTemplate template)
-    {
-        return args -> {
-
-            log.info("Waiting before publishing");
-            Thread.sleep(5000);
-
-            var record = StreamRecords.string(Map.of("hello","world "+ Instant.now()))
-                    .withStreamKey(streamName);
-
-            template.opsForStream().add(record);
-
-            log.info("Published: " + record.getValue());
-
-        };
-    }
 
 
 //    @Bean
