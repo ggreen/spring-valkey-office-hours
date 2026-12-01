@@ -6,13 +6,12 @@ import lombok.extern.slf4j.Slf4j;
 import nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.util.Assert;
 
-@Configuration
+//@Configuration
 @Slf4j
-public class PutGetConfig {
+public class PutGetDemoConfig {
 
 
     @Bean
