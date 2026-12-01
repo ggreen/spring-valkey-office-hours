@@ -10,7 +10,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.util.Assert;
+
+import java.util.Collection;
 
 @Configuration
 @Slf4j
@@ -21,37 +22,65 @@ public class PerfTestDemoConfig {
     private final String streamName = "products";
 
 
+    @Bean
+    Collection<BankAccountEntity> bankAccountEntities(Collection<BankAccount> bankAccount)
+    {
+        return bankAccount.stream().map(acct -> BankAccountEntity
+                .builder()
+                .bankAccountId(acct.getId())
+                .bankAccount(acct)
+                .build()).toList();
+    }
 
-//    @Bean
+    @Bean
+    Collection<BankAccount> bankAccount()
+    {
+        return JavaBeanGeneratorCreator.of(BankAccount.class).createCollection(recordCount);
+    }
+
+    @Bean
     ApplicationRunner oracleComparisonThroughput(BankAccountJpaRepository jpaRepository,
-                                                 BankAccountKeyValueRepository valkeyRepository) {
+                                                 BankAccountKeyValueRepository valkeyRepository,
+                                                 Collection<BankAccount> bankAccounts,
+                                                 Collection<BankAccountEntity> bankAccountEntities) {
         return args -> {
+
+            var bankAccount = JavaBeanGeneratorCreator.of(BankAccount.class).create();
+            var bankAccountEntity = JavaBeanGeneratorCreator.of(BankAccountEntity.class).create();
+
+            int warmupIterations = 1_000;
+            int measuredIterations = 1_000;
+
+            // 1. Warm up JVM (C2 JIT), Netty/Lettuce buffers, and HikariCP connections
+            for (int i = 0; i < warmupIterations; i++) {
+                valkeyRepository.save(bankAccount);
+                valkeyRepository.findById(bankAccount.getId()).orElseThrow();
+                jpaRepository.save(bankAccountEntity);
+                jpaRepository.findById(bankAccountEntity.getBankAccountId()).orElseThrow();
+            }
+
+
             log.info("Starting Oracle throughput benchmark count: {}", recordCount);
-            var oracleRecords = JavaBeanGeneratorCreator.of(BankAccountEntity.class).createCollection(recordCount);
 
             long start = System.nanoTime();
-            for (var record : oracleRecords)
+            for (var record : bankAccountEntities)
                 jpaRepository.save(record);
-
             long end = System.nanoTime();
 
             double elapsedSeconds = (end - start) / 1_000_000_000.0;
-            double oracleWritesPerSecond = oracleRecords.size() / elapsedSeconds;
+            double oracleWritesPerSecond = bankAccountEntities.size() / elapsedSeconds;
 
             log.info("Oracle Writes per second: {}", String.format("%.2f", oracleWritesPerSecond));
 
             log.info("Starting Valkey throughput benchmark count: {}", recordCount);
-            var records = JavaBeanGeneratorCreator.of(BankAccount.class).createCollection(recordCount);
 
             start = System.nanoTime();
-
-            for (var record : records)
+            for (var record : bankAccounts)
                 valkeyRepository.save(record);
-
             end = System.nanoTime();
 
             elapsedSeconds = (end - start) / 1_000_000_000.0;
-            var valkeyWritesPerSecond = records.size() / elapsedSeconds;
+            var valkeyWritesPerSecond = bankAccounts.size() / elapsedSeconds;
 
             log.info("Valkey Writes per second: {}", String.format("%.2f", valkeyWritesPerSecond));
 
@@ -63,37 +92,17 @@ public class PerfTestDemoConfig {
                     String.format("%.2f", percentImprovement),
                     String.format("%.2f", speedupMultiplier));
 
-        };
-    }
-
-    @Bean
-    ApplicationRunner reads(BankAccountKeyValueRepository valkeyRepository, BankAccountJpaRepository oracleRepository){
-        return args -> {
 
 
-            BankAccount bankAccount = JavaBeanGeneratorCreator.of(BankAccount.class).create();
-            valkeyRepository.save(bankAccount);
-
-            var bankAccountEntity = JavaBeanGeneratorCreator.of(BankAccountEntity.class).create();
-            oracleRepository.save(bankAccountEntity);
-
-            int warmupIterations = 1_000;
-            int measuredIterations = 1_000;
-
-            // 1. Warm up JVM (C2 JIT), Netty/Lettuce buffers, and HikariCP connections
-            for (int i = 0; i < warmupIterations; i++) {
-                valkeyRepository.findById(bankAccount.getId());
-                oracleRepository.findById(bankAccountEntity.getBankAccountId());
+            start = System.nanoTime();
+            for (var record : bankAccounts) {
+                valkeyRepository.findById(record.getId());
             }
+            end = System.nanoTime();
 
-            long start = System.nanoTime();
-            int iterations = 100;
-            for (int i = 0; i < iterations; i++) {
-                valkeyRepository.findById(bankAccount.getId());
-            }
-            long end = System.nanoTime();
 
             long totalNs = end - start;
+            int iterations = bankAccounts.size();
             double valkeyAvgLatencyMs = (totalNs / (double) iterations) / 1_000_000.0;
             double valkeyAvgLatencyUs = (totalNs / (double) iterations) / 1_000.0;
 
@@ -102,12 +111,9 @@ public class PerfTestDemoConfig {
                     String.format("%.2f", valkeyAvgLatencyUs));
 
 
-
-            Assert.isTrue(oracleRepository.findById(bankAccountEntity.getBankAccountId()).isPresent(),"Has Record");
-
-             start = System.nanoTime();
-            for (int i = 0; i < iterations; i++) {
-                oracleRepository.findById(bankAccountEntity.getBankAccountId());
+            start = System.nanoTime();
+            for (var record : bankAccountEntities) {
+                jpaRepository.findById(record.getBankAccountId());
             }
              end = System.nanoTime();
 
@@ -128,7 +134,6 @@ public class PerfTestDemoConfig {
                     String.format("%.2f", speedup),
                     String.format("%.1f", percentFaster),
                     String.format("%.2f", savedUs));
-
 
         };
     }
