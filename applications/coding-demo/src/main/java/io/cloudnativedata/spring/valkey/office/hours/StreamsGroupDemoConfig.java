@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
-@Configuration
+//@Configuration
 @Slf4j
 public class StreamsGroupDemoConfig {
 

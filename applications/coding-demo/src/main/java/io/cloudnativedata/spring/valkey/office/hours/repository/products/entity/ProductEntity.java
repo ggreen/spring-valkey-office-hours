@@ -1,4 +1,4 @@
-package io.cloudnativedata.spring.valkey.office.hours.repository.entity;
+package io.cloudnativedata.spring.valkey.office.hours.repository.products.entity;
 
 import io.cloudnativedata.spring.valkey.office.hours.domains.Product;
 import jakarta.persistence.Embedded;

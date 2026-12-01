@@ -1,7 +1,7 @@
 //package io.cloudnativedata.spring.valkey.office.hours.service;
 //
 //import io.cloudnativedata.spring.valkey.office.hours.domains.Product;
-//import io.cloudnativedata.spring.valkey.office.hours.repository.ProductionJpaRepository;
+//import io.cloudnativedata.spring.valkey.office.hours.repository.ProductJpaRepository;
 //import io.cloudnativedata.spring.valkey.office.hours.repository.entity.ProductEntity;
 //import nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator;
 //import org.junit.jupiter.api.BeforeEach;
@@ -25,7 +25,7 @@
 //class ProductServiceTest {
 //
 //    @Mock
-//    private ProductionJpaRepository repository;
+//    private ProductJpaRepository repository;
 //
 //    @Mock
 //    private ProductEvents events;

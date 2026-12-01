@@ -39,7 +39,7 @@
 <!-- Toast Notification Container -->
 <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
 
-<!-- 1. SLIM SPRING DEVELOPER UTILITY BAR (API Connection & Telemetry Drawer Toggle) -->
+<!-- 1. SLIM SPRING DEVELOPER UTILITY BAR (API Connection, Cache TTL & Telemetry Drawer Toggle) -->
 <div class="bg-[#191E1E] text-white border-b border-white/10 text-xs">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-3">
         <!-- Left: Spring Boot Controller Status -->
@@ -64,8 +64,22 @@
             </div>
         </div>
 
-        <!-- Right: Connection Status & Live SSE Telemetry Drawer Button -->
-        <div class="flex items-center gap-3">
+        <!-- Right: Cache TTL Pill, Live SSE Telemetry Drawer Button & Connection Status -->
+        <div class="flex items-center gap-3 flex-wrap">
+            <!-- Valkey Cache TTL Pill (GET /api/ttl) -->
+            <button
+                    id="refreshTtlBtn"
+                    type="button"
+                    title="Click to refresh cache expiration TTL from GET /api/ttl"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-[11px] font-mono transition"
+            >
+                <svg class="w-3.5 h-3.5 text-[#6DB33F]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="text-slate-300">Cache TTL:</span>
+                <span id="cacheTtlValue" class="text-[#6DB33F] font-bold">--s</span>
+            </button>
+
             <!-- Live SSE Feed Toggle Pill -->
             <button
                     id="openSseDrawerBtn"
@@ -348,6 +362,7 @@
             <span>GET /products/{id}</span>
             <span>PUT /products/{id}/price</span>
             <span>GET /popular</span>
+            <span>GET /ttl</span>
             <span>GET /events</span>
             <span>POST /products/product</span>
             <span>DELETE /products</span>
@@ -591,6 +606,8 @@
             pingBackendBtn: document.getElementById('pingBackendBtn'),
             backendStatusDot: document.getElementById('backendStatusDot'),
             connectionStatusLabel: document.getElementById('connectionStatusLabel'),
+            refreshTtlBtn: document.getElementById('refreshTtlBtn'),
+            cacheTtlValue: document.getElementById('cacheTtlValue'),
 
             // Navbar & Search
             navLookupForm: document.getElementById('navLookupForm'),
@@ -758,8 +775,47 @@
         }
 
         // =========================================================================
-        // 4. API CALLS (GET /products/{id}, GET /popular, PUT /price, POST, DELETE)
+        // 4. API CALLS (GET /ttl, GET /products/{id}, GET /popular, PUT, POST, DELETE)
         // =========================================================================
+        async function fetchCacheTtl(notify = false) {
+            const ttlUrl = `${getBaseUrl()}/ttl`;
+            try {
+                const res = await fetch(ttlUrl, {
+                    method: 'GET',
+                    headers: {
+                        'accept': 'application/vnd.hal+json'
+                    }
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                const rawText = (await res.text()).trim();
+                let ttlSeconds = Number(rawText);
+
+                if (Number.isNaN(ttlSeconds)) {
+                    const parsed = JSON.parse(rawText);
+                    ttlSeconds = typeof parsed === 'number'
+                        ? parsed
+                        : Number(parsed.ttl ?? parsed.seconds ?? parsed.value);
+                }
+
+                if (Number.isFinite(ttlSeconds)) {
+                    dom.cacheTtlValue.textContent = `${ttlSeconds}s`;
+                    dom.cacheTtlValue.className = 'text-[#6DB33F] font-bold';
+                    if (notify) {
+                        showToast('Cache TTL Loaded', `Valkey cache expiration is set to ${ttlSeconds} seconds.`, 'info');
+                    }
+                } else {
+                    throw new Error(`Unexpected TTL response: ${rawText}`);
+                }
+            } catch (err) {
+                dom.cacheTtlValue.textContent = '--s';
+                dom.cacheTtlValue.className = 'text-rose-400 font-bold';
+                if (notify) {
+                    showToast('TTL Lookup Failed', err.message || `Could not reach ${ttlUrl}`, 'error');
+                }
+            }
+        }
+
         async function inspectProduct(id, openModal = true) {
             const cleanId = (id || '').trim();
             if (!cleanId) return;
@@ -1407,9 +1463,12 @@
         // Wire Event Listeners
         dom.pingBackendBtn.addEventListener('click', () => {
             pingBackend(false);
+            fetchCacheTtl(false);
             if (state.sseConnected) connectSse(false);
             loadTrendingAndCatalog();
         });
+
+        dom.refreshTtlBtn.addEventListener('click', () => fetchCacheTtl(true));
 
         dom.watchLivePricesBtn.addEventListener('click', toggleWatchLivePrices);
         dom.tickerToggleWatchBtn.addEventListener('click', toggleWatchLivePrices);
@@ -1487,6 +1546,7 @@
             updateWatchPricesUi(false);
             renderCart();
             await pingBackend(true);
+            await fetchCacheTtl(false);
             await loadTrendingAndCatalog();
         });
     })();

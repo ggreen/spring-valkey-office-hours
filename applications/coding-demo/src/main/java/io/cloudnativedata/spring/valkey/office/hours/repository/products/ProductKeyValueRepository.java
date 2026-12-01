@@ -1,4 +1,4 @@
-package io.cloudnativedata.spring.valkey.office.hours.repository;
+package io.cloudnativedata.spring.valkey.office.hours.repository.products;
 
 import io.cloudnativedata.spring.valkey.office.hours.domains.Product;
 import org.springframework.data.keyvalue.repository.KeyValueRepository;

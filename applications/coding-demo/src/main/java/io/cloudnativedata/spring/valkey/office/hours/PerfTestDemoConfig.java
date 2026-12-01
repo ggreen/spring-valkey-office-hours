@@ -1,36 +1,37 @@
 package io.cloudnativedata.spring.valkey.office.hours;
 
-import io.cloudnativedata.spring.valkey.office.hours.domains.Product;
-import io.cloudnativedata.spring.valkey.office.hours.repository.ProductKeyValueRepository;
-import io.cloudnativedata.spring.valkey.office.hours.repository.ProductionJpaRepository;
-import io.cloudnativedata.spring.valkey.office.hours.repository.entity.ProductEntity;
+import io.cloudnativedata.spring.valkey.office.hours.domain.account.BankAccount;
+import io.cloudnativedata.spring.valkey.office.hours.repository.accounts.BankAccountJpaRepository;
+import io.cloudnativedata.spring.valkey.office.hours.repository.accounts.BankAccountKeyValueRepository;
+import io.cloudnativedata.spring.valkey.office.hours.repository.accounts.entity.BankAccountEntity;
 import lombok.extern.slf4j.Slf4j;
 import nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.util.Assert;
 
-//@Configuration
+@Configuration
 @Slf4j
 public class PerfTestDemoConfig {
 
-    @Value("${productCount:10000}")
-    private int productCount;
+    @Value("${recordCount:10000}")
+    private int recordCount;
     private final String streamName = "products";
 
 
 
-    @Bean
-    ApplicationRunner oracleComparisonThroughput(ProductionJpaRepository postgresRepository,
-                                                 ProductKeyValueRepository valkeyRepository) {
+//    @Bean
+    ApplicationRunner oracleComparisonThroughput(BankAccountJpaRepository jpaRepository,
+                                                 BankAccountKeyValueRepository valkeyRepository) {
         return args -> {
-            log.info("Starting Oracle throughput benchmark count: {}", productCount);
-            var oracleRecords = JavaBeanGeneratorCreator.of(ProductEntity.class).createCollection(productCount);
+            log.info("Starting Oracle throughput benchmark count: {}", recordCount);
+            var oracleRecords = JavaBeanGeneratorCreator.of(BankAccountEntity.class).createCollection(recordCount);
 
             long start = System.nanoTime();
             for (var record : oracleRecords)
-                postgresRepository.save(record);
+                jpaRepository.save(record);
 
             long end = System.nanoTime();
 
@@ -39,8 +40,8 @@ public class PerfTestDemoConfig {
 
             log.info("Oracle Writes per second: {}", String.format("%.2f", oracleWritesPerSecond));
 
-            log.info("Starting Valkey throughput benchmark count: {}", productCount);
-            var records = JavaBeanGeneratorCreator.of(Product.class).createCollection(productCount);
+            log.info("Starting Valkey throughput benchmark count: {}", recordCount);
+            var records = JavaBeanGeneratorCreator.of(BankAccount.class).createCollection(recordCount);
 
             start = System.nanoTime();
 
@@ -66,49 +67,67 @@ public class PerfTestDemoConfig {
     }
 
     @Bean
-    ApplicationRunner reads(ProductKeyValueRepository valkeyRepository,ProductionJpaRepository oracleRepository){
+    ApplicationRunner reads(BankAccountKeyValueRepository valkeyRepository, BankAccountJpaRepository oracleRepository){
         return args -> {
 
 
-            Product product = JavaBeanGeneratorCreator.of(Product.class).create();
-            valkeyRepository.save(product);
+            BankAccount bankAccount = JavaBeanGeneratorCreator.of(BankAccount.class).create();
+            valkeyRepository.save(bankAccount);
 
-            Assert.isTrue(valkeyRepository.findById(product.getId()).isPresent(),"Has Record");
+            var bankAccountEntity = JavaBeanGeneratorCreator.of(BankAccountEntity.class).create();
+            oracleRepository.save(bankAccountEntity);
+
+            int warmupIterations = 1_000;
+            int measuredIterations = 1_000;
+
+            // 1. Warm up JVM (C2 JIT), Netty/Lettuce buffers, and HikariCP connections
+            for (int i = 0; i < warmupIterations; i++) {
+                valkeyRepository.findById(bankAccount.getId());
+                oracleRepository.findById(bankAccountEntity.getBankAccountId());
+            }
 
             long start = System.nanoTime();
             int iterations = 100;
             for (int i = 0; i < iterations; i++) {
-                valkeyRepository.findById(product.getId());
+                valkeyRepository.findById(bankAccount.getId());
             }
             long end = System.nanoTime();
 
             long totalNs = end - start;
-            double avgLatencyMs = (totalNs / (double) iterations) / 1_000_000.0;
-            double avgLatencyUs = (totalNs / (double) iterations) / 1_000.0;
+            double valkeyAvgLatencyMs = (totalNs / (double) iterations) / 1_000_000.0;
+            double valkeyAvgLatencyUs = (totalNs / (double) iterations) / 1_000.0;
 
             log.info("Valkey Average latency: {} ms ({} µs)",
-                    String.format("%.4f", avgLatencyMs),
-                    String.format("%.2f", avgLatencyUs));
+                    String.format("%.4f", valkeyAvgLatencyMs),
+                    String.format("%.2f", valkeyAvgLatencyUs));
 
 
-            var productEntity = JavaBeanGeneratorCreator.of(ProductEntity.class).create();
-            oracleRepository.save(productEntity);
 
-            Assert.isTrue(oracleRepository.findById(productEntity.getProductId()).isPresent(),"Has Record");
+            Assert.isTrue(oracleRepository.findById(bankAccountEntity.getBankAccountId()).isPresent(),"Has Record");
 
              start = System.nanoTime();
             for (int i = 0; i < iterations; i++) {
-                oracleRepository.findById(productEntity.getProductId());
+                oracleRepository.findById(bankAccountEntity.getBankAccountId());
             }
              end = System.nanoTime();
 
             totalNs = end - start;
-             avgLatencyMs = (totalNs / (double) iterations) / 1_000_000.0;
-             avgLatencyUs = (totalNs / (double) iterations) / 1_000.0;
+            var oracleAvgLatencyMs = (totalNs / (double) iterations) / 1_000_000.0;
+            var oracleAvgLatencyUs = (totalNs / (double) iterations) / 1_000.0;
 
             log.info("Oracle Average latency: {} ms ({} µs)",
-                    String.format("%.4f", avgLatencyMs),
-                    String.format("%.2f", avgLatencyUs));
+                    String.format("%.4f", oracleAvgLatencyMs),
+                    String.format("%.2f", oracleAvgLatencyUs));
+
+
+            double speedup = oracleAvgLatencyMs / valkeyAvgLatencyMs;
+            double percentFaster = ((oracleAvgLatencyMs - valkeyAvgLatencyMs) / oracleAvgLatencyMs) * 100.0;
+            double savedUs = oracleAvgLatencyUs - valkeyAvgLatencyUs;
+
+            log.info("Valkey is {}x faster ({}% latency reduction, saving {} µs per call)",
+                    String.format("%.2f", speedup),
+                    String.format("%.1f", percentFaster),
+                    String.format("%.2f", savedUs));
 
 
         };
