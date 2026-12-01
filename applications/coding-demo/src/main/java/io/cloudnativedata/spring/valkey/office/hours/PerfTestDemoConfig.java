@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.Collection;
 
-@Configuration
+//@Configuration
 @Slf4j
 public class PerfTestDemoConfig {
 

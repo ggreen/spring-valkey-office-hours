@@ -10,12 +10,12 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.util.Assert;
 
-//@Configuration
+@Configuration
 @Slf4j
-public class DemoConfig {
+public class PutGetConfig {
 
 
-//    @Bean
+    @Bean
     ApplicationRunner putGet(StringRedisTemplate template)
     {
         return args -> {
@@ -24,6 +24,7 @@ public class DemoConfig {
             template.opsForValue().set(key, value);
 
             var actual = value.equals(template.opsForValue().get(key));
+            log.info("Received actual value: {}", actual);
 
             Assert.isTrue(actual,"Expected");
         };
