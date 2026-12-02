@@ -43,7 +43,7 @@ public class BankAccountNearCacheRepository implements FindByIdRepository<BankAc
         if(account == null)
         {
             var value = this.read.sync().get(key);
-            log.info("Got account from server: {}", account);
+            log.info("Got account from server: {}", value);
             if(value != null)
             {
                 account = mapper.readValue(value, BankAccount.class);
