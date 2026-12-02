@@ -1,7 +1,5 @@
-package io.cloudnativedata.spring.valkey.office.hours;
+package io.cloudnativedata.spring.valkey.office.hours.reference.demo.config;
 
-
-import org.springframework.context.annotation.Configuration;
 
 //@Configuration
 @lombok.extern.slf4j.Slf4j

@@ -1,4 +1,4 @@
-package io.cloudnativedata.spring.valkey.office.hours.repository;
+package io.cloudnativedata.spring.valkey.office.hours;
 
 import org.springframework.context.annotation.Configuration;
 
