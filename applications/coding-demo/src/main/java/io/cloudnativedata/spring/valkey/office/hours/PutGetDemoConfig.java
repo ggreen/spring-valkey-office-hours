@@ -1,51 +1,43 @@
 package io.cloudnativedata.spring.valkey.office.hours;
 
-import io.cloudnativedata.spring.valkey.office.hours.domain.account.BankAccount;
-import io.cloudnativedata.spring.valkey.office.hours.repository.accounts.BankAccountKeyValueRepository;
-import lombok.extern.slf4j.Slf4j;
-import nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.context.annotation.Bean;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.util.Assert;
 
-//@Configuration
-@Slf4j
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+@lombok.extern.slf4j.Slf4j
 public class PutGetDemoConfig {
 
 
-    @Bean
-    ApplicationRunner putGet(StringRedisTemplate template)
+    @org.springframework.context.annotation.Bean
+    org.springframework.boot.ApplicationRunner putGetTemplate(org.springframework.data.redis.core.StringRedisTemplate template)
     {
         return args -> {
             var value = "Account:1";
             var key = "1";
             template.opsForValue().set(key, value);
 
-            var actual = value.equals(template.opsForValue().get(key));
+            var actual = template.opsForValue().get(key);
             log.info("Received actual value: {}", actual);
 
-            Assert.isTrue(actual,"Expected");
+            org.springframework.util.Assert.isTrue(value.equals(actual),"Expected found");
         };
     }
 
 
-    @Bean
-    ApplicationRunner putGetRepository(BankAccountKeyValueRepository repository)
+    @org.springframework.context.annotation.Bean
+    org.springframework.boot.ApplicationRunner putGetRepository(io.cloudnativedata.spring.valkey.office.hours.repository.accounts.BankAccountKeyValueRepository repository)
     {
         return args -> {
 
-            var bankAccount = JavaBeanGeneratorCreator.of(BankAccount.class).create();
+            var bankAccount = nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator.of(io.cloudnativedata.spring.valkey.office.hours.domain.account.BankAccount.class).create();
             repository.save(bankAccount);
 
             var found = repository.findById(bankAccount.getId()).orElse(null);
             log.info("Received Account:{}",found);
 
 
-            Assert.isTrue(bankAccount.equals(found),"Bank account not found");
+            org.springframework.util.Assert.isTrue(bankAccount.equals(found),"Bank account not found");
 
         };
     }
-
-
 }

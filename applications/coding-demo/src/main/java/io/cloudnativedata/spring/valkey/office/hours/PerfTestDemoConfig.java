@@ -1,55 +1,44 @@
 package io.cloudnativedata.spring.valkey.office.hours;
 
-import io.cloudnativedata.spring.valkey.office.hours.domain.account.BankAccount;
-import io.cloudnativedata.spring.valkey.office.hours.repository.accounts.BankAccountJpaRepository;
-import io.cloudnativedata.spring.valkey.office.hours.repository.accounts.BankAccountKeyValueRepository;
-import io.cloudnativedata.spring.valkey.office.hours.repository.accounts.entity.BankAccountEntity;
-import lombok.extern.slf4j.Slf4j;
-import nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.context.annotation.Bean;
+
 import org.springframework.context.annotation.Configuration;
 
-import java.util.Collection;
-
 //@Configuration
-@Slf4j
+@lombok.extern.slf4j.Slf4j
 public class PerfTestDemoConfig {
 
-    @Value("${recordCount:10000}")
+    @org.springframework.beans.factory.annotation.Value("${recordCount:10000}")
     private int recordCount;
     private final String streamName = "products";
 
-
-    @Bean
-    Collection<BankAccountEntity> bankAccountEntities(Collection<BankAccount> bankAccount)
+    @org.springframework.context.annotation.Bean
+    java.util.Collection<io.cloudnativedata.spring.valkey.office.hours.repository.accounts.entity.BankAccountEntity> bankAccountEntities(java.util.Collection<io.cloudnativedata.spring.valkey.office.hours.domain.account.BankAccount> bankAccount)
     {
-        return bankAccount.stream().map(acct -> BankAccountEntity
+        return bankAccount.stream().map(acct -> io.cloudnativedata.spring.valkey.office.hours.repository.accounts.entity.BankAccountEntity
                 .builder()
                 .bankAccountId(acct.getId())
                 .bankAccount(acct)
                 .build()).toList();
     }
 
-    @Bean
-    Collection<BankAccount> bankAccount()
+    @org.springframework.context.annotation.Bean
+    java.util.Collection<io.cloudnativedata.spring.valkey.office.hours.domain.account.BankAccount> bankAccount()
     {
-        return JavaBeanGeneratorCreator.of(BankAccount.class).createCollection(recordCount);
+        return nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator.of(io.cloudnativedata.spring.valkey.office.hours.domain.account.BankAccount.class).createCollection(recordCount);
     }
 
-    @Bean
-    ApplicationRunner oracleComparisonThroughput(BankAccountJpaRepository jpaRepository,
-                                                 BankAccountKeyValueRepository valkeyRepository,
-                                                 Collection<BankAccount> bankAccounts,
-                                                 Collection<BankAccountEntity> bankAccountEntities) {
+    @org.springframework.context.annotation.Bean
+    org.springframework.boot.ApplicationRunner oracleComparisonThroughput(io.cloudnativedata.spring.valkey.office.hours.repository.accounts.BankAccountJpaRepository jpaRepository,
+                                                                          io.cloudnativedata.spring.valkey.office.hours.repository.accounts.BankAccountKeyValueRepository valkeyRepository,
+                                                 java.util.Collection<io.cloudnativedata.spring.valkey.office.hours.domain.account.BankAccount> bankAccounts,
+                                                 java.util.Collection<io.cloudnativedata.spring.valkey.office.hours.repository.accounts.entity.BankAccountEntity> bankAccountEntities) {
         return args -> {
 
-            var bankAccount = JavaBeanGeneratorCreator.of(BankAccount.class).create();
-            var bankAccountEntity = JavaBeanGeneratorCreator.of(BankAccountEntity.class).create();
+            var bankAccount = nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator.of(io.cloudnativedata.spring.valkey.office.hours.domain.account.BankAccount.class).create();
+            var bankAccountEntity = nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator.of(io.cloudnativedata.spring.valkey.office.hours.repository.accounts.entity.BankAccountEntity.class).create();
 
-            int warmupIterations = 1_000;
-            int measuredIterations = 1_000;
+            var warmupIterations = 1_000;
+            var measuredIterations = 1_000;
 
             // 1. Warm up JVM (C2 JIT), Netty/Lettuce buffers, and HikariCP connections
             for (int i = 0; i < warmupIterations; i++) {

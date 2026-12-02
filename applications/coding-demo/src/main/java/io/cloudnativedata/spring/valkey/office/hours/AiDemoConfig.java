@@ -1,7 +1,7 @@
 package io.cloudnativedata.spring.valkey.office.hours;
 
 
-@org.springframework.context.annotation.Configuration
+//@org.springframework.context.annotation.Configuration
 @lombok.extern.slf4j.Slf4j
 public class AiDemoConfig {
 
