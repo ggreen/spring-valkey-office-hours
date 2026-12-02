@@ -4,6 +4,15 @@ Hands-on examples showing how to build fast, event-driven and AI-enabled Spring 
 
 ![Demo](img.png)
 
+## Live Demo Outline
+
+- Put/Get (template & repository)
+- Perf Test comparison
+- Near Cache
+- Streams
+- Stream Groups/ Time Traveling
+- Spring AI with Valley
+
 ## Why Spring + Valkey?
 
 - **Familiar programming model.** Valkey is wire-compatible with Redis, so Spring Data Redis, Spring Cache and Spring AI work with it unchanged. Existing Redis code is a drop-in move: change the host and port, nothing else.
