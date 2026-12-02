@@ -1,32 +1,24 @@
-package io.cloudnativedata.spring.valkey.office.hours;
+package io.cloudnativedata.spring.valkey.office.hours.reference.demo.config;
 
-import io.cloudnativedata.spring.valkey.office.hours.domain.account.BankAccount;
-import io.cloudnativedata.spring.valkey.office.hours.repository.accounts.BankAccountNearCacheRepository;
 import lombok.extern.slf4j.Slf4j;
-import nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.util.Assert;
 
 @Slf4j
-@Configuration
+//@Configuration
 public class NearCacheDemoConfig {
 
-    @Value("${readCount:10000}")
+    @org.springframework.beans.factory.annotation.Value("${readCount:10000}")
     private int readCount;
 
-    @Bean
-    ApplicationRunner nearCache(BankAccountNearCacheRepository repository) {
+    @org.springframework.context.annotation.Bean
+    org.springframework.boot.ApplicationRunner nearCache(io.cloudnativedata.spring.valkey.office.hours.repository.accounts.BankAccountNearCacheRepository repository) {
 
         return args -> {
 
-            var account = JavaBeanGeneratorCreator.of(BankAccount.class).create();
+            var account = nyla.solutions.core.patterns.creational.generator.JavaBeanGeneratorCreator.of(io.cloudnativedata.spring.valkey.office.hours.domain.account.BankAccount.class).create();
             repository.save(account);
 
             var actual = repository.findById(account.getId()).orElse(null);
-            Assert.isTrue(account.equals(actual),"Matching");
+            org.springframework.util.Assert.isTrue(account.equals(actual),"Matching");
 
             account.setAccountNumber(account.getAccountNumber() + 1);
             repository.save(account);
@@ -36,7 +28,7 @@ public class NearCacheDemoConfig {
             actual = repository.findById(account.getId()).orElse(null);
 
             log.info("Checking if equal account1:{} \n=\n account2:{}",account,actual);
-            Assert.isTrue(account.equals(actual),"Matching");
+            org.springframework.util.Assert.isTrue(account.equals(actual),"Matching");
 
 
 

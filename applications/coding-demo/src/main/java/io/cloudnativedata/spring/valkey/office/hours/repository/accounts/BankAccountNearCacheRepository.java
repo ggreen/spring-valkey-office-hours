@@ -12,6 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Optional;
 
+@SuppressWarnings("unchecked")
 @RequiredArgsConstructor
 @Slf4j
 public class BankAccountNearCacheRepository implements FindByIdRepository<BankAccount,String>, SaveRepository<BankAccount>
