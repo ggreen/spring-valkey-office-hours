@@ -3,7 +3,7 @@ package io.cloudnativedata.spring.valkey.office.hours;
 
 import org.springframework.context.annotation.Configuration;
 
-@Configuration
+//@Configuration
 @lombok.extern.slf4j.Slf4j
 public class PutGetDemoConfig {
 

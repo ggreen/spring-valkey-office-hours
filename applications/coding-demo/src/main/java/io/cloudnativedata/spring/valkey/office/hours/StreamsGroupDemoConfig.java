@@ -1,99 +1,78 @@
 package io.cloudnativedata.spring.valkey.office.hours;
 
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.data.redis.RedisSystemException;
-import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.connection.stream.*;
-import org.springframework.data.redis.core.RedisCallback;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.serializer.RedisSerializer;
-import org.springframework.data.redis.stream.StreamListener;
-import org.springframework.data.redis.stream.StreamMessageListenerContainer;
-
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ThreadLocalRandom;
-
-//@Configuration
-@Slf4j
+@org.springframework.context.annotation.Configuration
+@lombok.extern.slf4j.Slf4j
 public class StreamsGroupDemoConfig {
 
-    @Value("${productCount:500}")
+    @org.springframework.beans.factory.annotation.Value("${productCount:500}")
     private int productCount;
     private final String productStream = "products";
     private final static String groupName = "my-consumer-group";
 
 
-    @Bean
-    StreamMessageListenerContainer<String, MapRecord<String, String, String>> streamContainer(
-            RedisConnectionFactory connectionFactory,
-            RedisSerializer<String> serializer,
-            StringRedisTemplate redisTemplate) {
+    @org.springframework.context.annotation.Bean
+    org.springframework.data.redis.stream.StreamMessageListenerContainer<String, org.springframework.data.redis.connection.stream.MapRecord<String, String, String>> streamContainer(
+            org.springframework.data.redis.connection.RedisConnectionFactory connectionFactory,
+            org.springframework.data.redis.serializer.RedisSerializer<String> serializer,
+            org.springframework.data.redis.core.StringRedisTemplate redisTemplate) {
 
 
 
         // 1. Ensure the stream and consumer group exist before starting the container
         try {
-            redisTemplate.opsForStream().createGroup(productStream, ReadOffset.from("0-0"), groupName);
-        }catch (RedisSystemException e) {
+            redisTemplate.opsForStream().createGroup(productStream, org.springframework.data.redis.connection.stream.ReadOffset.from("0-0"), groupName);
+        }catch (java.lang.RuntimeException e) {
             // Ignore BUSYGROUP error if the group already exists
-            if (e.getRootCause() == null || !e.getRootCause().getMessage().contains("BUSYGROUP")) {
+            if (!e.getMessage().contains("BUSYGROUP")) {
                 throw e;
             }
         }
 
-        var containerOptions = StreamMessageListenerContainer.StreamMessageListenerContainerOptions
+        var containerOptions = org.springframework.data.redis.stream.StreamMessageListenerContainer.StreamMessageListenerContainerOptions
                 .builder()
-                .pollTimeout(Duration.ofMillis(100))
+                .pollTimeout( java.time.Duration.ofMillis(100))
                 .serializer(serializer)
                 .errorHandler(t -> log.error("Stream error", t))
                 .build();
 
 
         //reset offset
-        redisTemplate.execute((RedisCallback<Object>) connection ->
+        redisTemplate.execute((org.springframework.data.redis.core.RedisCallback<Object>) connection ->
                 connection.execute(
                         "XGROUP",
-                        "SETID".getBytes(StandardCharsets.UTF_8),
-                        productStream.getBytes(StandardCharsets.UTF_8),
-                        groupName.getBytes(StandardCharsets.UTF_8),
-                        "0-0".getBytes(StandardCharsets.UTF_8)
+                        "SETID".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        productStream.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        groupName.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        "0-0".getBytes(java.nio.charset.StandardCharsets.UTF_8)
                 )
         );
 
 
-        StreamListener<String, MapRecord<String, String, String>> streamListener1 =
+        org.springframework.data.redis.stream.StreamListener<String, org.springframework.data.redis.connection.stream.MapRecord<String, String, String>> streamListener1 =
                 message -> log.info("Consumer 1 Received MessageId: {}, Stream: {}, Body: {}",
                         message.getId(),
                         message.getStream(),
                         message.getValue());
 
-        StreamListener<String, MapRecord<String, String, String>> streamListener2 =
+        org.springframework.data.redis.stream.StreamListener<String, org.springframework.data.redis.connection.stream.MapRecord<String, String, String>> streamListener2 =
                 message -> log.info("Consumer 2 Received MessageId: {}, Stream: {}, Body: {}",
                         message.getId(),
                         message.getStream(),
                         message.getValue());
 
-        var container = StreamMessageListenerContainer.create(connectionFactory, containerOptions);
+        var container = org.springframework.data.redis.stream.StreamMessageListenerContainer.create(connectionFactory, containerOptions);
 
         // 2. Register Consumer 1 (using receiveAutoAck to automatically XACK on success)
         container.receiveAutoAck(
-                Consumer.from(groupName, "consumer-1"),
-                StreamOffset.create(productStream, ReadOffset.lastConsumed()),
+                org.springframework.data.redis.connection.stream.Consumer.from(groupName, "consumer-1"),
+                org.springframework.data.redis.connection.stream.StreamOffset.create(productStream, org.springframework.data.redis.connection.stream.ReadOffset.lastConsumed()),
                 streamListener1
         );
 
         // 3. Register Consumer 2 in the same group
         container.receiveAutoAck(
-                Consumer.from(groupName, "consumer-2"),
-                StreamOffset.create(productStream, ReadOffset.lastConsumed()),
+                org.springframework.data.redis.connection.stream.Consumer.from(groupName, "consumer-2"),
+                org.springframework.data.redis.connection.stream.StreamOffset.create(productStream, org.springframework.data.redis.connection.stream.ReadOffset.lastConsumed()),
                 streamListener2
         );
 
@@ -101,8 +80,8 @@ public class StreamsGroupDemoConfig {
     }
 
 
-//    @Bean
-    ApplicationRunner streamGroupRunner(StringRedisTemplate template)
+    @org.springframework.context.annotation.Bean
+org.springframework.boot.ApplicationRunner streamGroupRunner(org.springframework.data.redis.core.StringRedisTemplate template)
     {
         return args -> {
 
@@ -110,13 +89,10 @@ public class StreamsGroupDemoConfig {
             Thread.sleep(1000);
 
 
-            List<String> options = List.of("Apple", "Banana", "Cherry");
-
-
             for (int i = 0; i < productCount; i++) {
 
-                var key = options.get(ThreadLocalRandom.current().nextInt(options.size()));
-                var record = StreamRecords.string(Map.of(key,key+ Instant.now()))
+                var key = nyla.solutions.core.util.Text.random().pick("Apple", "Banana", "Cherry");
+                var record = org.springframework.data.redis.connection.stream.StreamRecords.string(java.util.Map.of(key,key+ java.time.Instant.now()))
                         .withStreamKey(productStream);
 
                 template.opsForStream().add(record);
