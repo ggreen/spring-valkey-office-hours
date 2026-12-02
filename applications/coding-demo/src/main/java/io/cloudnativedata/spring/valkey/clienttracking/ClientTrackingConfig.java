@@ -7,6 +7,7 @@ import io.lettuce.core.TrackingArgs;
 import io.lettuce.core.api.StatefulRedisConnection;
 import io.lettuce.core.codec.StringCodec;
 import io.lettuce.core.protocol.ProtocolVersion;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,6 +15,7 @@ import org.springframework.context.annotation.Configuration;
 import java.util.List;
 
 @Configuration
+@Slf4j
 public class ClientTrackingConfig {
 
     @Bean(destroyMethod = "shutdown")
@@ -40,9 +42,9 @@ public class ClientTrackingConfig {
                 // Content is [ "invalidate", [ key, ... ] ] (the keys list is null after FLUSHALL)
                 List<Object> content = message.getContent(StringCodec.UTF8::decodeKey);
                 if (content.size() > 1 && content.get(1) instanceof List<?> keys) {
-                    keys.forEach(key -> System.out.println(">>> HELLO GG Key updated: " + key));
+                    keys.forEach(key -> log.info(">>> Received Key updated: {}" ,key));
                 } else {
-                    System.out.println(">>> All keys invalidated (FLUSH)");
+                    log.info(">>> Received All keys invalidated (FLUSH)");
                 }
             }
         });

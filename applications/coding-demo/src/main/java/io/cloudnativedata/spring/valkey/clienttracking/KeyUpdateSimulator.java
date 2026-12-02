@@ -1,6 +1,7 @@
 package io.cloudnativedata.spring.valkey.clienttracking;
 
 import io.lettuce.core.api.StatefulRedisConnection;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -14,6 +15,7 @@ import java.util.concurrent.CountDownLatch;
  * Afterwards the app keeps running: try {@code valkey-cli SET product:1 hello} in another terminal.
  */
 @Component
+@Slf4j
 class KeyUpdateSimulator implements ApplicationRunner {
 
     private final StatefulRedisConnection<String, String> tracking;
@@ -36,22 +38,7 @@ class KeyUpdateSimulator implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        System.out.println("Client tracking enabled (" + (bcast ? "BCAST, prefix product:" : "default mode") + "), RESP3");
-        for (int round = 1; round <= rounds; round++) {
-            for (String key : new String[]{"product:1", "product:2"}) {
-                if (!bcast) {
-                    // Default mode: the server only tracks keys this connection has read
-                    System.out.println("Tracking client reads " + key + " = " + tracking.sync().get(key));
-                }
-                String value = "price-" + round;
-                System.out.println("Writer: SET " + key + " " + value);
-                writer.sync().set(key, value);
-//                Thread.sleep(500);
-            }
-        }
-        System.out.println("Writer: DEL product:1");
-        writer.sync().del("product:1");
-//        Thread.sleep(500);
+        log.info("Client tracking enabled (" + (bcast ? "BCAST, prefix product:" : "default mode") + "), RESP3");
 
         if (!exitWhenDone) {
             System.out.println("Waiting for updates. Try: valkey-cli SET product:1 hello   (Ctrl-C to stop)");

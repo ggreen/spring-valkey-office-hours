@@ -1,0 +1,1 @@
+cf create-service p.redis on-demand-cache  valkey
