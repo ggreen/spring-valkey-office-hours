@@ -46,12 +46,12 @@ class KeyUpdateSimulator implements ApplicationRunner {
                 String value = "price-" + round;
                 System.out.println("Writer: SET " + key + " " + value);
                 writer.sync().set(key, value);
-                Thread.sleep(500);
+//                Thread.sleep(500);
             }
         }
         System.out.println("Writer: DEL product:1");
         writer.sync().del("product:1");
-        Thread.sleep(500);
+//        Thread.sleep(500);
 
         if (!exitWhenDone) {
             System.out.println("Waiting for updates. Try: valkey-cli SET product:1 hello   (Ctrl-C to stop)");
