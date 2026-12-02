@@ -51,6 +51,12 @@ public class ValkeyConfig {
         return client;
     }
 
+
+    @Bean(name= "readConnection", destroyMethod = "close")
+    StatefulRedisConnection<String, String> readConnection(RedisClient client){
+        return client.connect(StringCodec.UTF8);
+    }
+
     /** The connection that listens for invalidation push messages. */
 //    @Bean(destroyMethod = "close")
     @Bean
@@ -59,17 +65,17 @@ public class ValkeyConfig {
             @Value("${demo.tracking.bcast:true}") boolean bcast,
             @Value("${demo.tracking.prefix:product:}") String prefix,
             @Qualifier("writerConnection")
+            StatefulRedisConnection<String, String> readConnection,
+            @Qualifier("writerConnection")
             StatefulRedisConnection<String, String> writerConnection,
             Cache<String, BankAccount> cache) {
 
-        //TODO: make sure connection is closed
-        StatefulRedisConnection<String, String> connection = client.connect(StringCodec.UTF8);
 
-        BankAccountNearCacheRepository repository = new BankAccountNearCacheRepository(cache,
-                connection,writerConnection);
+        var repository = new BankAccountNearCacheRepository(cache,
+                readConnection,writerConnection);
 
         // Attach listener for RESP3 push frames (-> invalidate: ...)
-        connection.addListener(message -> {
+        readConnection.addListener(message -> {
             if ("invalidate".equals(message.getType())) {
                 // Content is [ "invalidate", [ key, ... ] ] (the keys list is null after FLUSHALL)
                 List<Object> content = message.getContent(StringCodec.UTF8::decodeKey);
@@ -86,7 +92,7 @@ public class ValkeyConfig {
         TrackingArgs args = bcast
                 ? TrackingArgs.Builder.enabled().bcast().prefixes(prefix)
                 : TrackingArgs.Builder.enabled();
-        connection.sync().clientTracking(args);
+        readConnection.sync().clientTracking(args);
 
         return repository;
     }
